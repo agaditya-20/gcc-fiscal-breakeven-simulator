@@ -1,0 +1,113 @@
+# GCC Fiscal Breakeven Oil Price & Sovereign Credit Stress Simulator
+
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Macro-Energy](https://img.shields.io/badge/Macro-Energy-Sovereign%20Strategy-12324A)](#research-scope)
+[![Sovereign Credit](https://img.shields.io/badge/Sovereign-Credit%20Risk-2F75B5)](#sovereign-credit-results)
+[![Monte Carlo](https://img.shields.io/badge/Monte%20Carlo-5000%20Draws-C44E52)](#2027-monte-carlo-results)
+[![Excel](https://img.shields.io/badge/OpenPyXL-Formula--Driven%20Model-4F8A65)](#reproducibility)
+[![Streamlit](https://img.shields.io/badge/Streamlit-Interactive%20App-FF4B4B)](#interactive-app)
+
+## Executive Summary
+
+This independent public-data project quantifies GCC fiscal breakevens, crude-pass-through under dual maritime chokepoints, 2027 sovereign financing risk, and credit spread alignment. The system links Brent spot prices, export routing, fiscal-barrel volumes, debt buffers, and sovereign credit spreads in a reproducible modeling framework.
+
+The live FRED Brent observation was **$93.05/bbl on 2026-12-22**. The 30-day average was **$93.69/bbl**, the 90-day average was **$106.21/bbl**, and the 1-year annualized Brent log volatility was **31.56%**.
+
+## 2027 Monte Carlo Results
+
+The 5,000-draw engine uses 2027 average-Brent mean $86/bbl, live realized volatility, and Gaussian-copula correlation rho=+0.50 between Brent and chokepoint disruption.
+
+| Sovereign | Median FBEP | P95 FBEP | P(Deficit) | P(Deficit >5% GDP) | Expected Balance | Fiscal VaR95 | Buffer Stress |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| UAE | $60.21/bbl | $69.53/bbl | 18.54% | 7.04% | +10.64% GDP / +$57.98B | $34.70B / 6.37% GDP | 0.00% |
+| Oman | $60.78/bbl | $62.88/bbl | 21.38% | 7.92% | +9.59% GDP / +$10.75B | $7.58B / 6.77% GDP | 7.92% |
+| Qatar | $68.56/bbl | $110.88/bbl | 36.10% | 17.60% | +4.95% GDP / +$11.13B | $22.75B / 10.11% GDP | 0.00% |
+| Saudi Arabia | $126.61/bbl | $173.19/bbl | 95.44% | 73.94% | -7.01% GDP / -$93.08B | $163.08B / 12.29% GDP | 0.00% |
+| Kuwait | $120.72/bbl | $191.02/bbl | 93.28% | 86.88% | -17.12% GDP / -$27.73B | $51.81B / 31.98% GDP | 0.00% |
+| Bahrain | $191.21/bbl | $301.89/bbl | 99.86% | 99.64% | -29.14% GDP / -$13.70B | $18.09B / 38.48% GDP | 100.00% |
+| Saudi Arabia All-In PIF | $156.54/bbl | $213.17/bbl | 99.20% | 94.72% | -11.61% GDP / -$154.08B | $224.08B / 16.88% GDP | 0.00% |
+
+## Sovereign Credit Results
+
+| Sovereign | Resilience Score | Indicative Spread | Fair-Value Spread | Relative Position |
+|---|---:|---:|---:|---|
+| UAE | 85.89 | 45 bps | 32.46 bps | Near fair |
+| Oman | 89.75 | 87.50 bps | 20.80 bps | Rich / cautious |
+| Qatar | 62.50 | 57.50 bps | 103.11 bps | Cheap / opportunity |
+| Saudi Arabia | 53.69 | 85 bps | 129.72 bps | Cheap / opportunity |
+| Kuwait | 54.39 | 70 bps | 127.60 bps | Cheap / opportunity |
+| Bahrain | 19.22 | 302.50 bps | 233.81 bps | Rich / cautious |
+
+## Saudi 2026E Price–Volume Paradox
+
+Central-budget FBEP is **$90.7/bbl** at 0% export cut, **$113.4/bbl** at -20%, and **$129.6/bbl** at -30%. At $90 Brent and -20% exports, modeled central fiscal balance is approximately **-$51.2B** and **-3.9% of GDP**.
+
+The All-In PIF toggle adds $61B of off-budget financing need, raising the base all-in breakeven to approximately **$113/bbl**.
+
+## Figures
+
+![GCC FBEP curtailment sensitivity](outputs/figures/gcc_fbep_curtailment_sensitivity.png)
+
+![Saudi price-volume heatmap](outputs/figures/saudi_price_volume_heatmap.png)
+
+![Dual-chokepoint shock impact](outputs/figures/dual_chokepoint_shock_impact.png)
+
+![2027 Monte Carlo fiscal risk](outputs/figures/monte_carlo_2027_fiscal_risk.png)
+
+![Sovereign resilience versus spreads](outputs/figures/sovereign_resilience_vs_spreads.png)
+
+## Excel Model
+
+Download/open the formula-driven six-tab stress model: [gcc_fbep_stress_model.xlsx](outputs/reports/gcc_fbep_stress_model.xlsx).
+
+Tabs:
+
+1. `Control_Panel_&_Summary`
+2. `GCC_Baseline_Inputs`
+3. `Dynamic_FBEP_&_Chokepoint`
+4. `Saudi_Price_Volume_Matrix`
+5. `Monte_Carlo_2027_Risk`
+6. `Credit_Scorecard_&_Debt_Path`
+
+## Reproducibility
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m jupyter nbconvert --to notebook --execute --inplace notebooks/01_gcc_fbep_and_sovereign_credit_walkthrough.ipynb
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Use `main.py --refresh` to force a live FRED Brent refresh. Missing live access falls back to `data/raw/brent_spot_fred.csv`.
+
+## Repository Structure
+
+```text
+.
+|-- app.py
+|-- config.py
+|-- main.py
+|-- data/
+|   |-- raw/
+|   `-- processed/
+|-- notebooks/
+|-- outputs/
+|   |-- figures/
+|   `-- reports/
+|-- src/
+|   |-- data_loader.py
+|   |-- fbep_engine.py
+|   |-- chokepoint_model.py
+|   |-- monte_carlo.py
+|   |-- credit_scorecard.py
+|   |-- plotting.py
+|   `-- reporting.py
+|-- tests/
+`-- requirements.txt
+```
+
+## Research Scope
+
+Primary public sources used for calibration: U.S. FRED Brent crude spot; Saudi Ministry of Finance Final Budget 2026; Saudi Central Bank/SAMA public reserve context; IMF WEO/Regional Economic Outlook; sovereign rating agency classifications and public market indicative spread ranges. This repository contains no employer, consultancy, or client branding.
