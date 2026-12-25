@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 from openpyxl import load_workbook
 from openpyxl.formula import Tokenizer
+from openpyxl.comments import Comment
 from openpyxl.utils import get_column_letter
 
 from src.data_loader import load_gcc_baseline
@@ -120,9 +121,15 @@ def test_excel_tabs_and_live_formulas():
     if not path.exists():
         pytest.skip("Run main.py to generate the Excel workbook")
     workbook = load_workbook(path, data_only=False)
-    assert len(workbook.sheetnames) == 6
-    expected = {"Control_Panel_&_Summary", "GCC_Baseline_Inputs", "Dynamic_FBEP_&_Chokepoint", "Saudi_Price_Volume_Matrix", "Monte_Carlo_2027_Risk", "Credit_Scorecard_&_Debt_Path"}
-    assert set(workbook.sheetnames) == expected
+    expected_existing = [
+        "Control_Panel_&_Summary",
+        "GCC_Baseline_Inputs",
+        "Dynamic_FBEP_&_Chokepoint",
+        "Saudi_Price_Volume_Matrix",
+        "Monte_Carlo_2027_Risk",
+        "Credit_Scorecard_&_Debt_Path",
+    ]
+    assert workbook.sheetnames == [*expected_existing, "Source_Directory"]
     formula_cells = []
     for sheet in workbook.worksheets:
         for row in sheet.iter_rows():
@@ -136,7 +143,7 @@ def test_excel_tabs_and_live_formulas():
                     assert cell.font.color.rgb[-6:] in {"000000", "008000"}
                 if isinstance(cell.value, str):
                     assert not any(error in cell.value for error in ("#REF!", "#DIV/0!", "#VALUE!", "#NAME?"))
-    assert formula_cells
+    assert len(formula_cells) == 235
 
     control = workbook["Control_Panel_&_Summary"]
     assert control["B2"].font.color.rgb[-6:] == "0000FF"
@@ -173,6 +180,56 @@ def test_excel_tabs_and_live_formulas():
     assert saudi["D18"].value.count(f"'GCC_Baseline_Inputs'!{pif_column}5") == 1
     assert saudi["B2"].font.color.rgb[-6:] == "0000FF"
     assert saudi["C2"].font.color.rgb[-6:] == "0000FF"
+
+    source_directory = workbook["Source_Directory"]
+    expected_headers = [
+        "Source ID",
+        "Sheet Name",
+        "Cell / Range",
+        "Parameter / Metric",
+        "Entry Type",
+        "Primary Source & Publication",
+        "Series / Document Ref",
+        "Derivation & Audit Notes",
+    ]
+    assert [cell.value for cell in source_directory[1]] == expected_headers
+    assert source_directory.max_row > 150
+    source_ids = {
+        source_directory.cell(row_index, 1).value
+        for row_index in range(2, source_directory.max_row + 1)
+    }
+    assert all(
+        all(source_directory.cell(row_index, column).value for column in range(1, 9))
+        for row_index in range(2, source_directory.max_row + 1)
+    )
+    baseline_documented_cells = {
+        source_directory.cell(row_index, 3).value
+        for row_index in range(2, source_directory.max_row + 1)
+        if source_directory.cell(row_index, 2).value == "GCC_Baseline_Inputs"
+    }
+    baseline_expected_cells = {
+        baseline.cell(row_index, column).coordinate
+        for row_index in range(2, 8)
+        for column in range(1, 25)
+    }
+    assert baseline_expected_cells <= baseline_documented_cells
+    assert any(
+        source_directory.cell(row_index, 2).value == "Control_Panel_&_Summary"
+        and source_directory.cell(row_index, 3).value == "A15:G20"
+        for row_index in range(2, source_directory.max_row + 1)
+    )
+    assert all(isinstance(control.cell(row_index, 2).comment, Comment) for row_index in range(2, 12))
+    assert all(
+        isinstance(baseline.cell(row_index, column).comment, Comment)
+        for row_index in range(2, 8)
+        for column in range(2, 24)
+    )
+    for sheet_name in expected_existing[2:]:
+        sheet = workbook[sheet_name]
+        for header in sheet[1]:
+            assert isinstance(header.comment, Comment)
+            source_id = header.comment.text.splitlines()[0].removeprefix("Source ID: ")
+            assert source_id in source_ids
 
 
 def test_app_test_tables_have_valid_formatted_values():

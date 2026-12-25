@@ -60,7 +60,7 @@ At 0% export drop, the corrected All-In PIF matrix shows fiscal balances of **-$
 
 ## Excel Model
 
-Download/open the formula-driven six-tab stress model: [gcc_fbep_stress_model.xlsx](outputs/reports/gcc_fbep_stress_model.xlsx).
+Download/open the formula-driven seven-tab stress model: [gcc_fbep_stress_model.xlsx](outputs/reports/gcc_fbep_stress_model.xlsx). The new `Source_Directory` tab maps workbook cells and formula blocks to public sources, and native Excel hover comments on editable controls, baseline calibrations, and model headers provide a cell-level audit trail.
 
 Tabs:
 
@@ -70,6 +70,7 @@ Tabs:
 4. `Saudi_Price_Volume_Matrix`
 5. `Monte_Carlo_2027_Risk`
 6. `Credit_Scorecard_&_Debt_Path`
+7. `Source_Directory`
 
 ## Reproducibility
 
@@ -113,3 +114,7 @@ Use `main.py --refresh` to force a live FRED Brent refresh. Missing live access 
 ## Research Scope
 
 Primary public sources used for calibration: U.S. FRED Brent crude spot; Saudi Ministry of Finance Final Budget 2026; Saudi Central Bank/SAMA public reserve context; IMF WEO/Regional Economic Outlook; sovereign rating agency classifications and public market indicative spread ranges. This repository contains no employer, consultancy, or client branding.
+
+### Scope & Modeling Limitations
+
+Full interactive propagation of war-risk marine freight and insurance haircuts across the Streamlit FOB FBEP charts, realized-netback gap displays, and dynamic credit-scorecard spreads requires route-specific tanker and hull-insurance pricing mechanics, which are intentionally out of scope for this release. In the interactive app, the freight slider affects fiscal-balance calculations; FOB FBEP visuals and static scorecard benchmarks remain anchored to headline Brent.
