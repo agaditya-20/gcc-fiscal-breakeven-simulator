@@ -265,12 +265,12 @@ def plot_resilience(scorecard: pd.DataFrame, debt: pd.DataFrame) -> Path:
     _style()
     fig, axes = plt.subplots(1, 2, figsize=(15, 7))
     tier_labels = {
-        "Cheap / Opportunity": ("Overweight", CHART_GREEN),
-        "Near Fair": ("Neutral", CHART_BLUE),
-        "Rich / Cautious": ("Underweight", CHART_RED),
+        "Overweight": CHART_GREEN,
+        "Neutral / Selective": CHART_BLUE,
+        "Underweight": CHART_RED,
     }
-    for source_label, (display_label, color) in tier_labels.items():
-        subset = scorecard.loc[scorecard["Positioning"] == source_label]
+    for display_label, color in tier_labels.items():
+        subset = scorecard.loc[scorecard["Positioning Category"] == display_label]
         if subset.empty:
             continue
         axes[0].scatter(
@@ -331,16 +331,34 @@ def plot_resilience(scorecard: pd.DataFrame, debt: pd.DataFrame) -> Path:
             label=country,
             color=country_colors[country],
         )
-    ordered_endpoints = debt.sort_values("Debt/GDP 2027E Base").reset_index(drop=True)
-    for index, row in ordered_endpoints.iterrows():
+    endpoint_offsets = {
+        "Oman": -18,
+        "Kuwait": -7,
+        "UAE": 5,
+        "Saudi Arabia": 16,
+        "Qatar": 27,
+        "Bahrain": 0,
+    }
+    ordered_endpoints = debt.sort_values("Debt/GDP 2027E Base")
+    for _, row in ordered_endpoints.iterrows():
         country = row["Country"]
-        offset = (index - (len(ordered_endpoints) - 1) / 2.0) * 4.5
+        offset = endpoint_offsets[country]
         axes[1].annotate(
             country,
-            (2027, row["Debt/GDP 2027E Base"] + offset),
+            (2027, row["Debt/GDP 2027E Base"]),
+            xytext=(8, offset),
+            textcoords="offset points",
             va="center",
+            ha="left",
             fontsize=8,
             color=country_colors[country],
+            arrowprops={
+                "arrowstyle": "-",
+                "color": country_colors[country],
+                "linewidth": 0.8,
+                "shrinkA": 0,
+                "shrinkB": 2,
+            },
         )
     axes[1].set_xlim(2024.8, 2028.0)
     axes[1].set_xticks([2025, 2026, 2027])

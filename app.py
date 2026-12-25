@@ -179,6 +179,9 @@ with tabs[1]:
         CORAL if value < 0 else EMERALD
         for value in shock["Fiscal Balance % GDP"]
     ]
+    balance_min = float(shock["Fiscal Balance % GDP"].min())
+    balance_max = float(shock["Fiscal Balance % GDP"].max())
+    balance_padding = max((balance_max - balance_min) * 0.08, 2.0)
     fig = go.Figure(go.Bar(
         x=shock["Fiscal Balance % GDP"],
         y=shock["Country"],
@@ -192,6 +195,7 @@ with tabs[1]:
     fig.update_layout(
         template="plotly_dark",
         height=440,
+        xaxis=dict(range=[balance_min - balance_padding, balance_max + balance_padding]),
         xaxis_title="Fiscal balance (% GDP)",
         margin=dict(l=110, r=55, t=25, b=45),
         showlegend=False,
@@ -247,7 +251,7 @@ with tabs[2]:
     fig.update_layout(
         template="plotly_dark",
         height=380,
-        yaxis_title="Probability of deficit (%)",
+        yaxis=dict(title="Probability of deficit (%)", range=[0, 112]),
         margin=dict(t=25, b=55),
         showlegend=False,
     )
@@ -258,13 +262,13 @@ with tabs[3]:
     debt, scorecard = run_credit_scorecard(baseline, live_brent)
 
     positioning = {
-        "Cheap / Opportunity": ("Overweight", EMERALD),
-        "Near Fair": ("Neutral", SKY),
-        "Rich / Cautious": ("Underweight", CORAL),
+        "Overweight": EMERALD,
+        "Neutral / Selective": SKY,
+        "Underweight": CORAL,
     }
     spread_fig = go.Figure()
-    for source_label, (display_label, color) in positioning.items():
-        subset = scorecard.loc[scorecard["Positioning"] == source_label]
+    for display_label, color in positioning.items():
+        subset = scorecard.loc[scorecard["Positioning Category"] == display_label]
         if subset.empty:
             continue
         spread_fig.add_trace(go.Scatter(

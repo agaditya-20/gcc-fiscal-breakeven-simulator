@@ -31,12 +31,12 @@ The 5,000-draw engine uses 2027 average-Brent mean $86/bbl, live realized volati
 
 | Sovereign | Resilience Score | Indicative Spread | Fair-Value Spread | Relative Position |
 |---|---:|---:|---:|---|
-| UAE | 85.89 | 45 bps | 32.46 bps | Near fair |
-| Oman | 89.75 | 87.50 bps | 20.80 bps | Rich / cautious |
-| Qatar | 62.50 | 57.50 bps | 103.11 bps | Cheap / opportunity |
-| Saudi Arabia | 53.69 | 85 bps | 129.72 bps | Cheap / opportunity |
-| Kuwait | 54.39 | 70 bps | 127.60 bps | Cheap / opportunity |
-| Bahrain | 19.22 | 302.50 bps | 233.81 bps | Rich / cautious |
+| UAE | 85.89 | 45 bps | 32.46 bps | Core Overweight (Near Fair) |
+| Oman | 89.75 | 87.50 bps | 20.80 bps | Overweight (Cheap / Wide vs. Fair) |
+| Qatar | 62.50 | 57.50 bps | 103.11 bps | Neutral / Selective (Tight vs. Fair) |
+| Saudi Arabia | 53.69 | 85 bps | 129.72 bps | Neutral / Selective (Tight vs. Fair) |
+| Kuwait | 54.39 | 70 bps | 127.60 bps | Neutral / Selective (Tight vs. Fair) |
+| Bahrain | 19.22 | 302.50 bps | 233.81 bps | Underweight (Tight Buffer / Fragile) |
 
 ## Saudi 2026E Price–Volume Paradox
 

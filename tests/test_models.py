@@ -12,7 +12,23 @@ from openpyxl.utils import get_column_letter
 from src.data_loader import load_gcc_baseline
 from src.fbep_engine import effective_fbep, saudi_sensitivity_matrix, saudi_worked_examples
 from src.chokepoint_model import shocked_country
+from src.credit_scorecard import resilience_scorecard
 from src.monte_carlo import generate_correlated_scenarios, run_monte_carlo
+
+
+def test_credit_positioning_uses_wide_tight_and_fragility_correctly():
+    scorecard = resilience_scorecard(load_gcc_baseline(), live_brent=93.05).set_index("Country")
+    expected = {
+        "Oman": ("Overweight (Cheap / Wide vs. Fair)", "Overweight"),
+        "UAE": ("Core Overweight (Near Fair)", "Overweight"),
+        "Qatar": ("Neutral / Selective (Tight vs. Fair)", "Neutral / Selective"),
+        "Saudi Arabia": ("Neutral / Selective (Tight vs. Fair)", "Neutral / Selective"),
+        "Kuwait": ("Neutral / Selective (Tight vs. Fair)", "Neutral / Selective"),
+        "Bahrain": ("Underweight (Tight Buffer / Fragile)", "Underweight"),
+    }
+    for country, (position, category) in expected.items():
+        assert scorecard.loc[country, "Positioning"] == position
+        assert scorecard.loc[country, "Positioning Category"] == category
 
 
 def test_saudi_all_in_pif_sensitivity_includes_capex_once():
@@ -160,6 +176,8 @@ def test_excel_tabs_and_live_formulas():
 
 
 def test_app_test_tables_have_valid_formatted_values():
+    import json
+
     from streamlit.testing.v1 import AppTest
 
     app_test = AppTest.from_file("app.py", default_timeout=120).run()
@@ -167,6 +185,28 @@ def test_app_test_tables_have_valid_formatted_values():
     assert len(app_test.dataframe) == 4
     assert app_test.selectbox[0].value == "Moderate Hormuz Friction"
     assert [slider.value for slider in app_test.slider[2:5]] == pytest.approx([95.0, 0.25, 0.15])
+    assert set(app_test.dataframe[2].value["Positioning"]) >= {
+        "Core Overweight (Near Fair)",
+        "Overweight (Cheap / Wide vs. Fair)",
+        "Neutral / Selective (Tight vs. Fair)",
+        "Underweight (Tight Buffer / Fragile)",
+    }
+
+    tab2_chart = json.loads(app_test.get("plotly_chart")[1].proto.spec)
+    tab2_bar = tab2_chart["data"][0]
+    assert tab2_bar["texttemplate"] == "%{x:+.1f}%"
+    assert tab2_bar["textposition"] == "outside"
+    assert tab2_chart["layout"]["xaxis"]["range"][0] < -25.0
+    assert tab2_chart["layout"]["xaxis"]["range"][1] > 15.0
+    tab3_chart = json.loads(app_test.get("plotly_chart")[2].proto.spec)
+    assert tab3_chart["layout"]["yaxis"]["range"] == [0, 112]
+    tab4_spread_chart = json.loads(app_test.get("plotly_chart")[3].proto.spec)
+    assert [trace["name"] for trace in tab4_spread_chart["data"]][-4:] == [
+        "Overweight",
+        "Neutral / Selective",
+        "Underweight",
+        "OLS fair value",
+    ]
     for table in app_test.dataframe:
         displayed_values = table.proto.styler.display_values
         assert b".1f" not in displayed_values

@@ -96,7 +96,24 @@ def resilience_scorecard(
     regression = linregress(frame["Resilience Score"], frame["Indicative USD Spread bps"])
     frame["Fair-Value Spread bps"] = regression.intercept + regression.slope * frame["Resilience Score"]
     frame["Spread vs Fair bps"] = frame["Indicative USD Spread bps"] - frame["Fair-Value Spread bps"]
-    frame["Positioning"] = np.where(frame["Spread vs Fair bps"] > 15.0, "Rich / Cautious", np.where(frame["Spread vs Fair bps"] < -15.0, "Cheap / Opportunity", "Near Fair"))
+
+    def classify_positioning(resilience: float, spread_vs_fair: float) -> tuple[str, str]:
+        if resilience < 35.0:
+            return "Underweight (Tight Buffer / Fragile)", "Underweight"
+        if spread_vs_fair >= 15.0:
+            return "Overweight (Cheap / Wide vs. Fair)", "Overweight"
+        if abs(spread_vs_fair) < 15.0 and resilience >= 75.0:
+            return "Core Overweight (Near Fair)", "Overweight"
+        if spread_vs_fair <= -15.0:
+            return "Neutral / Selective (Tight vs. Fair)", "Neutral / Selective"
+        return "Neutral / Selective (Near Fair)", "Neutral / Selective"
+
+    positioning = [
+        classify_positioning(float(resilience), float(spread))
+        for resilience, spread in zip(frame["Resilience Score"], frame["Spread vs Fair bps"])
+    ]
+    frame["Positioning"] = [label for label, _ in positioning]
+    frame["Positioning Category"] = [category for _, category in positioning]
     frame.attrs["ols_slope"] = float(regression.slope)
     frame.attrs["ols_intercept"] = float(regression.intercept)
     frame.attrs["ols_r_squared"] = float(regression.rvalue**2)
