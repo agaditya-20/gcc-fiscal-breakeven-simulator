@@ -15,17 +15,17 @@ The live FRED Brent observation was **$93.05/bbl on 2026-12-22**. The 30-day ave
 
 ## 2027 Monte Carlo Results
 
-The 5,000-draw engine uses 2027 average-Brent mean $86/bbl, live realized volatility, and Gaussian-copula correlation rho=+0.50 between Brent and chokepoint disruption.
+The 5,000-draw engine uses 2027 average-Brent mean $86/bbl, live realized volatility, and a Gaussian-copula correlation rho=+0.50 between Brent and a shared disruption regime. The elevated dual-chokepoint regime is active in 38% of draws; the remaining 62% assume normal/low-friction transit with no route curtailment and a baseline $0.50/bbl freight allowance. Conditional Hormuz and Red Sea severities use correlated beta distributions.
 
 | Sovereign | Median FBEP | P95 FBEP | P(Deficit) | P(Deficit >5% GDP) | Expected Balance | Fiscal VaR95 | Buffer Stress |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| UAE | $60.21/bbl | $69.53/bbl | 18.54% | 7.04% | +10.64% GDP / +$57.98B | $34.70B / 6.37% GDP | 0.00% |
-| Oman | $60.78/bbl | $62.88/bbl | 21.38% | 7.92% | +9.59% GDP / +$10.75B | $7.58B / 6.77% GDP | 7.92% |
-| Qatar | $68.56/bbl | $110.88/bbl | 36.10% | 17.60% | +4.95% GDP / +$11.13B | $22.75B / 10.11% GDP | 0.00% |
-| Saudi Arabia | $126.61/bbl | $173.19/bbl | 95.44% | 73.94% | -7.01% GDP / -$93.08B | $163.08B / 12.29% GDP | 0.00% |
-| Kuwait | $120.72/bbl | $191.02/bbl | 93.28% | 86.88% | -17.12% GDP / -$27.73B | $51.81B / 31.98% GDP | 0.00% |
-| Bahrain | $191.21/bbl | $301.89/bbl | 99.86% | 99.64% | -29.14% GDP / -$13.70B | $18.09B / 38.48% GDP | 100.00% |
-| Saudi Arabia All-In PIF | $156.54/bbl | $213.17/bbl | 99.20% | 94.72% | -11.61% GDP / -$154.08B | $224.08B / 16.88% GDP | 0.00% |
+| UAE | $49.95/bbl | $68.94/bbl | 9.62% | 2.76% | +15.23% GDP / +$83.00B | $15.22B / 2.79% GDP | 0.00% |
+| Oman | $57.30/bbl | $62.78/bbl | 14.90% | 4.34% | +11.31% GDP / +$12.66B | $5.10B / 4.55% GDP | 4.34% |
+| Qatar | $44.67/bbl | $107.38/bbl | 16.36% | 7.88% | +14.45% GDP / +$32.52B | $16.56B / 7.36% GDP | 0.00% |
+| Saudi Arabia | $90.69/bbl | $172.32/bbl | 82.68% | 47.78% | -4.22% GDP / -$55.97B | $148.27B / 11.17% GDP | 0.00% |
+| Kuwait | $81.80/bbl | $185.18/bbl | 73.98% | 61.72% | -7.88% GDP / -$12.76B | $47.47B / 29.30% GDP | 0.00% |
+| Bahrain | $130.03/bbl | $292.67/bbl | 98.08% | 96.26% | -23.21% GDP / -$10.91B | $17.29B / 36.79% GDP | 100.00% |
+| Saudi Arabia All-In PIF | $112.97/bbl | $212.26/bbl | 95.08% | 80.88% | -8.81% GDP / -$116.97B | $209.27B / 15.76% GDP | 0.00% |
 
 ## Sovereign Credit Results
 

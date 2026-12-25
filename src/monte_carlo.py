@@ -13,6 +13,10 @@ from src.fbep_engine import effective_fbep, realized_netback
 
 LOGGER = logging.getLogger(__name__)
 
+_ELEVATED_REGIME_PROBABILITY = 0.38
+_ROUTE_SEVERITY_CORRELATION = 0.40
+_ROUTE_CROSS_CORRELATION = 0.35
+
 
 def generate_correlated_scenarios(
     n_simulations: int = N_SIMULATIONS,
@@ -21,24 +25,43 @@ def generate_correlated_scenarios(
     brent_vol: float = 0.25,
     correlation: float = 0.50,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Generate Brent and zero-inflated Hormuz/Red Sea draws with Gaussian copula."""
+    """Generate Brent and regime-switching route shocks with a Gaussian copula.
+
+    The Gaussian-copula correlation links Brent to a shared elevated-risk
+    regime, active in 38% of draws. Route severities are correlated within
+    that regime; normal/low-friction draws have no disruption haircut.
+    """
     rng = np.random.default_rng(seed)
     correlation = float(np.clip(correlation, -0.95, 0.95))
-    covariance = np.array([[1.0, correlation, 0.25], [correlation, 1.0, 0.35], [0.25, 0.35, 1.0]])
-    z = rng.multivariate_normal(np.zeros(3), covariance, size=n_simulations)
+    independent = rng.standard_normal((n_simulations, 4))
+    regime_z = correlation * independent[:, 0] + np.sqrt(1.0 - correlation**2) * independent[:, 1]
+    route_residual_scale = np.sqrt(1.0 - _ROUTE_SEVERITY_CORRELATION**2)
+    hormuz_z = (
+        _ROUTE_SEVERITY_CORRELATION * regime_z
+        + route_residual_scale * independent[:, 2]
+    )
+    red_sea_residual = (
+        _ROUTE_CROSS_CORRELATION * independent[:, 2]
+        + np.sqrt(1.0 - _ROUTE_CROSS_CORRELATION**2) * independent[:, 3]
+    )
+    red_sea_z = (
+        _ROUTE_SEVERITY_CORRELATION * regime_z
+        + route_residual_scale * red_sea_residual
+    )
 
     sigma = float(max(brent_vol, 0.05))
     log_mean = np.log(max(brent_mean, 1.0)) - 0.5 * sigma**2
-    brent = np.exp(log_mean + sigma * z[:, 0])
+    brent = np.exp(log_mean + sigma * independent[:, 0])
 
-    norm_h = norm.cdf(z[:, 1])
-    norm_r = norm.cdf(z[:, 2])
-    hormuz_active = norm_h > 0.18
-    red_active = norm_r > 0.22
+    elevated_regime = norm.cdf(regime_z) > 1.0 - _ELEVATED_REGIME_PROBABILITY
     hormuz = np.zeros(n_simulations)
     red_sea = np.zeros(n_simulations)
-    hormuz[hormuz_active] = 0.70 * beta.ppf(norm_h[hormuz_active], 2.2, 2.8)
-    red_sea[red_active] = 0.70 * beta.ppf(norm_r[red_active], 1.8, 3.0)
+    hormuz[elevated_regime] = 0.70 * beta.ppf(
+        norm.cdf(hormuz_z[elevated_regime]), 2.2, 2.8
+    )
+    red_sea[elevated_regime] = 0.70 * beta.ppf(
+        norm.cdf(red_sea_z[elevated_regime]), 1.8, 3.0
+    )
 
     intensity = np.maximum(hormuz, red_sea)
     freight = 0.50 + 6.50 * np.clip(intensity / 0.70, 0.0, 1.0)
