@@ -38,15 +38,17 @@ def shocked_country(
     )
     curtailment = max(0.0, min(0.85, curtailment))
 
-    off_budget = float(row["off_budget_pif_capex_bn"] if saudi_all_in_pif else 0.0)
+    off_budget = (
+        float(row["off_budget_pif_capex_bn"])
+        if saudi_all_in_pif and country == "Saudi Arabia"
+        else 0.0
+    )
     fbep = effective_fbep(
         row,
         off_budget_pif_capex=off_budget,
         non_oil_drag=non_oil_drag,
         curtailment_pct=curtailment,
     )
-    if saudi_all_in_pif and country == "Saudi Arabia":
-        fbep = effective_fbep(row, off_budget_pif_capex=61.0, non_oil_drag=non_oil_drag, curtailment_pct=curtailment)
 
     netback = realized_netback(brent, freight_haircut, grade_discount)
     effective_barrels_bopd = float(row["net_fiscal_barrels_bopd"])

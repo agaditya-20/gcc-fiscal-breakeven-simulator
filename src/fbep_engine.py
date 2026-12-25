@@ -46,26 +46,26 @@ def uniform_curtailment_table(baseline: pd.DataFrame, brent_spot: float) -> pd.D
 
 def saudi_sensitivity_matrix(brent_prices: tuple[float, ...] = (75.0, 90.0, 105.0, 120.0), all_in_pif: bool = False) -> pd.DataFrame:
     """Return Saudi Central Budget or All-In PIF 2D price/volume fiscal results."""
+    from src.data_loader import load_gcc_baseline
+
+    saudi = load_gcc_baseline().loc["Saudi Arabia"]
+    net_need_bn = (
+        float(saudi["expenditure_bn_gdp"])
+        - float(saudi["nonoil_revenue_bn_gdp"])
+        + (float(saudi["off_budget_pif_capex_bn"]) if all_in_pif else 0.0)
+    )
+    annual_barrels_bopd = float(saudi["net_fiscal_barrels_bopd"])
+    gdp_bn = float(saudi["gdp_bn"])
     cuts = (0.0, -0.10, -0.20, -0.30)
     rows = []
     for brent in brent_prices:
         for cut in cuts:
             curtailment = abs(cut)
-            if all_in_pif:
-                effective = 113.0 / (1.0 - curtailment)
-                annual_barrels_bopd = 7.5e6 * (1.0 - curtailment)
-                annual_gap_bn = (max(effective - brent, 0.0)) * annual_barrels_bopd * 365.0 / 1e9
-                funding_gap = 61.0 + annual_gap_bn
-                if effective > brent:
-                    balance_bn = -funding_gap
-                else:
-                    balance_bn = -61.0 + (brent - effective) * annual_barrels_bopd * 365.0 / 1e9
-            else:
-                effective = 90.7 / (1.0 - curtailment)
-                annual_barrels_bopd = 7.5e6 * (1.0 - curtailment)
-                balance_bn = (brent - effective) * annual_barrels_bopd * 365.0 / 1e9
-                funding_gap = -balance_bn if balance_bn < 0 else 0.0
-            balance_gdp = balance_bn / 1327.47 * 100.0
+            annual_barrels_bn = annual_barrels_bopd * (1.0 - curtailment) * 365.0 / 1e9
+            effective = net_need_bn / annual_barrels_bn
+            balance_bn = (brent - effective) * annual_barrels_bn
+            funding_gap = max(-balance_bn, 0.0)
+            balance_gdp = balance_bn / gdp_bn * 100.0
             rows.append({
                 "View": "All-In PIF" if all_in_pif else "Central Budget",
                 "Brent": brent,

@@ -95,7 +95,16 @@ def export_excel_model(
     for name, value, use in inputs:
         control.append([name, value, use])
     control.append(["Scorecard Weight Sum", "=SUM(B8:B11)", "Must equal 100%"])
-    control.append(["Executive Summary", "='GCC_Baseline_Inputs'!A2", "Cross-sheet country link"])
+    control.append(["Executive Summary", None, "Live links to scenario and scorecard sheets"])
+    control.append([
+        "Country",
+        "Effective Curtailment %",
+        "Effective FBEP ($/bbl)",
+        "Fiscal Balance ($Bn)",
+        "Fiscal Balance (% GDP)",
+        "Resilience Score",
+        "Indicative Spread (bps)",
+    ])
 
     baseline_sheet = workbook.create_sheet("GCC_Baseline_Inputs")
     baseline_export = baseline.reset_index()
@@ -114,19 +123,57 @@ def export_excel_model(
         dynamic.cell(row_index, 1, country)
         dynamic.cell(row_index, 2, "='Control_Panel_&_Summary'!B2")
         dynamic.cell(row_index, 3, f"={ref('hormuz_share')}*'Control_Panel_&_Summary'!B3+{ref('red_sea_share')}*'Control_Panel_&_Summary'!B4")
-        pif_capex = "IF('Control_Panel_&_Summary'!B7=1,61,0)" if country == "Saudi Arabia" else "0"
+        pif_capex = (
+            f"IF('Control_Panel_&_Summary'!B7=1,{ref('off_budget_pif_capex_bn')},0)"
+            if country == "Saudi Arabia"
+            else "0"
+        )
         dynamic.cell(row_index, 4, f"=({ref('expenditure_bn_gdp')}-({ref('nonoil_revenue_bn_gdp')}*(1-'Control_Panel_&_Summary'!B6))+{pif_capex})/({ref('net_fiscal_barrels_bopd')}*365/1000000000*(1-C{row_index}))")
         dynamic.cell(row_index, 5, f"=B{row_index}-'Control_Panel_&_Summary'!B5")
         dynamic.cell(row_index, 6, f"=(E{row_index}-D{row_index})*{ref('net_fiscal_barrels_bopd')}*(1-C{row_index})*365/1000000000")
         dynamic.cell(row_index, 7, f"=F{row_index}/{ref('gdp_bn')}*100")
         dynamic.cell(row_index, 8, f"=B{row_index}-D{row_index}")
 
+    dynamic_rows = {country: index + 2 for index, country in enumerate(countries)}
+    credit_rows = {str(row["Country"]): index + 2 for index, (_, row) in enumerate(debt.iterrows())}
+    for country in countries:
+        source_row = dynamic_rows[country]
+        credit_row = credit_rows[country]
+        control.append([
+            f"='Dynamic_FBEP_&_Chokepoint'!A{source_row}",
+            f"='Dynamic_FBEP_&_Chokepoint'!C{source_row}",
+            f"='Dynamic_FBEP_&_Chokepoint'!D{source_row}",
+            f"='Dynamic_FBEP_&_Chokepoint'!F{source_row}",
+            f"='Dynamic_FBEP_&_Chokepoint'!G{source_row}",
+            f"='Credit_Scorecard_&_Debt_Path'!G{credit_row}",
+            f"='Credit_Scorecard_&_Debt_Path'!H{credit_row}",
+        ])
+
     saudi_sheet = workbook.create_sheet("Saudi_Price_Volume_Matrix")
     saudi_sheet.append(["View", "Brent", "Export Drop", "Effective FBEP", "Fiscal Balance $Bn", "Fiscal Balance % GDP"])
-    for frame_name, frame in (("Central", central_matrix), ("All-In PIF", all_in_matrix)):
-        saudi_rows = frame.loc[:, ["View", "Brent", "Export Drop", "Effective FBEP", "Fiscal Balance $Bn", "Fiscal Balance % GDP"]]
-        for row in saudi_rows.itertuples(index=False, name=None):
-            saudi_sheet.append(row)
+    saudi_source_row = dynamic_rows["Saudi Arabia"]
+    saudi_ref = lambda name: f"'GCC_Baseline_Inputs'!{baseline_columns[name]}{saudi_source_row}"
+    scenario_inputs = []
+    for frame in (central_matrix, all_in_matrix):
+        for row in frame.itertuples(index=False):
+            scenario_inputs.append((str(row[0]), float(row[1]), float(row[2])))
+    for row_index, (view, brent, export_drop) in enumerate(scenario_inputs, start=2):
+        saudi_sheet.cell(row_index, 1, view)
+        saudi_sheet.cell(row_index, 2, brent)
+        saudi_sheet.cell(row_index, 3, export_drop)
+        pif_capex = f"+{saudi_ref('off_budget_pif_capex_bn')}" if view == "All-In PIF" else ""
+        saudi_sheet.cell(
+            row_index,
+            4,
+            f"=({saudi_ref('expenditure_bn_gdp')}-{saudi_ref('nonoil_revenue_bn_gdp')}{pif_capex})/"
+            f"({saudi_ref('net_fiscal_barrels_bopd')}*(1-C{row_index})*365/1000000000)",
+        )
+        saudi_sheet.cell(
+            row_index,
+            5,
+            f"=(B{row_index}-D{row_index})*{saudi_ref('net_fiscal_barrels_bopd')}*(1-C{row_index})*365/1000000000",
+        )
+        saudi_sheet.cell(row_index, 6, f"=E{row_index}/{saudi_ref('gdp_bn')}*100")
 
     mc_sheet = workbook.create_sheet("Monte_Carlo_2027_Risk")
     _write_dataframe(mc_sheet, mc_summary.reset_index(drop=True))
@@ -176,6 +223,16 @@ def export_excel_model(
                     font.color = "008000" if _is_direct_cross_sheet_link(cell.value) else "000000"
                     cell.font = font
 
+    control.auto_filter.ref = "A14:G20"
+    for cell in control[13]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="12324A")
+    for cell in control[14]:
+        cell.font = Font(bold=True, color="FFFFFF")
+        cell.fill = PatternFill("solid", fgColor="12324A")
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    control.row_dimensions[14].height = 36
+
     for row in baseline_sheet.iter_rows(min_row=2):
         for cell in row:
             font = copy(cell.font)
@@ -196,6 +253,18 @@ def export_excel_model(
         else:
             cell.number_format = "0"
     control["B12"].number_format = "0.0%"
+    for cell in control[14]:
+        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    for row_index in range(15, 21):
+        for column, number_format in {
+            2: "0.0%",
+            3: "$0.00",
+            4: '$#,##0.0;[Red]($#,##0.0)',
+            5: '0.0"%"',
+            6: "0.0",
+            7: '0.0 "bps"',
+        }.items():
+            control.cell(row_index, column).number_format = number_format
 
     for sheet in workbook.worksheets:
         if sheet.title == "GCC_Baseline_Inputs":
@@ -211,6 +280,14 @@ def export_excel_model(
                     isinstance(cell.value, str) and cell.value.startswith("=")
                 ):
                     cell.number_format = number_format
+
+    for row_index in range(2, saudi_sheet.max_row + 1):
+        for column in (2, 3):
+            font = copy(saudi_sheet.cell(row_index, column).font)
+            font.color = "0000FF"
+            saudi_sheet.cell(row_index, column).font = font
+        saudi_sheet.cell(row_index, 2).number_format = "$0.00"
+        saudi_sheet.cell(row_index, 3).number_format = "0%"
 
     workbook.calculation.fullCalcOnLoad = True
     workbook.calculation.forceFullCalc = True

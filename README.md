@@ -44,6 +44,8 @@ Central-budget FBEP is **$90.7/bbl** at 0% export cut, **$113.4/bbl** at -20%, a
 
 The All-In PIF toggle adds $61B of off-budget financing need, raising the base all-in breakeven to approximately **$113/bbl**.
 
+At 0% export drop, the corrected All-In PIF matrix shows fiscal balances of **-$103.9B at $75 Brent**, **-$62.9B at $90**, **-$21.8B at $105**, and **+$19.2B at $120**. The $61B PIF capex is included once in the All-In funding need.
+
 ## Figures
 
 ![GCC FBEP curtailment sensitivity](outputs/figures/gcc_fbep_curtailment_sensitivity.png)

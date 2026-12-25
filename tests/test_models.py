@@ -10,9 +10,37 @@ from openpyxl.formula import Tokenizer
 from openpyxl.utils import get_column_letter
 
 from src.data_loader import load_gcc_baseline
-from src.fbep_engine import effective_fbep, saudi_worked_examples
+from src.fbep_engine import effective_fbep, saudi_sensitivity_matrix, saudi_worked_examples
 from src.chokepoint_model import shocked_country
 from src.monte_carlo import generate_correlated_scenarios, run_monte_carlo
+
+
+def test_saudi_all_in_pif_sensitivity_includes_capex_once():
+    matrix = saudi_sensitivity_matrix(all_in_pif=True)
+    at_zero_drop = matrix.loc[matrix["Export Drop"] == 0.0].set_index("Brent")
+    assert at_zero_drop.loc[75.0, "Fiscal Balance $Bn"] == pytest.approx(-103.9, abs=0.1)
+    assert at_zero_drop.loc[90.0, "Fiscal Balance $Bn"] == pytest.approx(-62.9, abs=0.1)
+    assert at_zero_drop.loc[105.0, "Fiscal Balance $Bn"] == pytest.approx(-21.8, abs=0.1)
+    assert at_zero_drop.loc[120.0, "Fiscal Balance $Bn"] == pytest.approx(19.2, abs=0.1)
+    assert at_zero_drop.loc[75.0, "Fiscal Balance % GDP"] == pytest.approx(-7.8, abs=0.1)
+    assert at_zero_drop.loc[120.0, "Fiscal Balance % GDP"] == pytest.approx(1.4, abs=0.1)
+
+    baseline = load_gcc_baseline()
+    central = shocked_country(
+        "Saudi Arabia", baseline.loc["Saudi Arabia"], 120.0, 0.0, 0.0
+    )
+    all_in = shocked_country(
+        "Saudi Arabia", baseline.loc["Saudi Arabia"], 120.0, 0.0, 0.0,
+        saudi_all_in_pif=True,
+    )
+    assert central["Fiscal Balance $Bn"] - all_in["Fiscal Balance $Bn"] == pytest.approx(61.0)
+    non_saudi = shocked_country(
+        "UAE", baseline.loc["UAE"], 120.0, 0.0, 0.0, saudi_all_in_pif=True
+    )
+    non_saudi_without_toggle = shocked_country(
+        "UAE", baseline.loc["UAE"], 120.0, 0.0, 0.0, saudi_all_in_pif=False
+    )
+    assert non_saudi["Fiscal Balance $Bn"] == pytest.approx(non_saudi_without_toggle["Fiscal Balance $Bn"])
 
 
 def test_saudi_exact_worked_example():
@@ -97,7 +125,10 @@ def test_excel_tabs_and_live_formulas():
     control = workbook["Control_Panel_&_Summary"]
     assert control["B2"].font.color.rgb[-6:] == "0000FF"
     assert control["B12"].font.color.rgb[-6:] == "000000"
-    assert control["B13"].font.color.rgb[-6:] == "008000"
+    assert control.max_row == 20
+    assert control["A15"].value == "='Dynamic_FBEP_&_Chokepoint'!A2"
+    assert control["A15"].font.color.rgb[-6:] == "008000"
+    assert control["G20"].value == "='Credit_Scorecard_&_Debt_Path'!H7"
     dynamic = workbook["Dynamic_FBEP_&_Chokepoint"]
     baseline = workbook["GCC_Baseline_Inputs"]
     baseline_columns = {cell.value: cell.column for cell in baseline[1]}
@@ -106,9 +137,38 @@ def test_excel_tabs_and_live_formulas():
     assert f"'GCC_Baseline_Inputs'!{get_column_letter(baseline_columns['gdp_bn'])}2" in dynamic["G2"].value
     assert "'Control_Panel_&_Summary'!B7" not in dynamic["D2"].value
     assert "'Control_Panel_&_Summary'!B7" in dynamic["D5"].value
+    pif_column = get_column_letter(baseline_columns["off_budget_pif_capex_bn"])
+    assert f"'GCC_Baseline_Inputs'!{pif_column}5" in dynamic["D5"].value
     credit = workbook["Credit_Scorecard_&_Debt_Path"]
     assert "'Dynamic_FBEP_&_Chokepoint'!G2" in credit["E2"].value
     assert "'Control_Panel_&_Summary'!$B$2" in credit["G2"].value
     assert "'Control_Panel_&_Summary'!$B$8" in credit["G2"].value
     assert credit["G2"].font.color.rgb[-6:] == "000000"
     assert credit["H2"].font.color.rgb[-6:] == "008000"
+
+    saudi = workbook["Saudi_Price_Volume_Matrix"]
+    assert saudi.max_row == 33
+    assert saudi["D2"].value.startswith("=")
+    assert saudi["E2"].value.startswith("=")
+    assert "'GCC_Baseline_Inputs'!" in saudi["D2"].value
+    assert "'GCC_Baseline_Inputs'!" in saudi["F2"].value
+    assert f"'GCC_Baseline_Inputs'!{pif_column}5" not in saudi["D2"].value
+    assert saudi["A18"].value == "All-In PIF"
+    assert saudi["D18"].value.count(f"'GCC_Baseline_Inputs'!{pif_column}5") == 1
+    assert saudi["B2"].font.color.rgb[-6:] == "0000FF"
+    assert saudi["C2"].font.color.rgb[-6:] == "0000FF"
+
+
+def test_app_test_tables_have_valid_formatted_values():
+    from streamlit.testing.v1 import AppTest
+
+    app_test = AppTest.from_file("app.py", default_timeout=120).run()
+    assert not app_test.exception
+    assert len(app_test.dataframe) == 4
+    assert app_test.selectbox[0].value == "Moderate Hormuz Friction"
+    assert [slider.value for slider in app_test.slider[2:5]] == pytest.approx([95.0, 0.25, 0.15])
+    for table in app_test.dataframe:
+        displayed_values = table.proto.styler.display_values
+        assert b".1f" not in displayed_values
+        assert b"$.1f" not in displayed_values
+        assert b"{:" not in displayed_values
